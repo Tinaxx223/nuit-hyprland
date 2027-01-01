@@ -1,0 +1,25 @@
+{
+  "logo": { "source": "@LOGO@", "color": { "1": "#@ACCENT@", "2": "#@ACCENT2@" }, "padding": { "top": 2, "left": 2, "right": 4 } },
+  "display": { "separator": "  ", "color": { "keys": "#@ACCENT@", "title": "#@ACCENT@" } },
+  "modules": [
+    "break",
+    "title",
+    { "type": "custom", "format": "────────────────────────────────" },
+    { "type": "os",       "key": "󰣇 système " },
+    { "type": "kernel",   "key": "├ noyau   " },
+    { "type": "packages", "key": "├ paquets " },
+    { "type": "shell",    "key": "└ shell   " },
+    "break",
+    { "type": "wm",       "key": "󰖲 bureau  ", "keyColor": "#84d0d8" },
+    { "type": "terminal", "key": "├ terminal", "keyColor": "#84d0d8" },
+    { "type": "display",  "key": "└ écran   ", "keyColor": "#84d0d8" },
+    "break",
+    { "type": "cpu",      "key": "󰻠 cpu     ", "keyColor": "#b5b8f0" },
+    { "type": "gpu",      "key": "├ gpu     ", "format": "{vendor} {name}", "keyColor": "#b5b8f0" },
+    { "type": "memory",   "key": "├ mémoire ", "keyColor": "#b5b8f0" },
+    { "type": "disk", "folders": "/",    "key": "├ disque  ", "keyColor": "#b5b8f0" },
+    { "type": "uptime",   "key": "└ allumé  ", "keyColor": "#b5b8f0" },
+    "break",
+    { "type": "colors", "symbol": "circle" }
+  ]
+}

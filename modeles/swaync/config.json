@@ -1,0 +1,13 @@
+{
+  "positionX": "right", "positionY": "top", "layer": "overlay", "control-center-layer": "top", "cssPriority": "user",
+  "control-center-margin-top": 8, "control-center-margin-right": 12, "control-center-margin-bottom": 12,
+  "control-center-width": 400, "fit-to-screen": true, "notification-window-width": 380,
+  "timeout": 6, "timeout-low": 3, "timeout-critical": 0,
+  "widgets": ["title", "dnd", "mpris", "volume", "notifications"],
+  "widget-config": {
+    "title": { "text": "Notifications", "clear-all-button": true, "button-text": "Effacer" },
+    "dnd": { "text": "Ne pas déranger" },
+    "volume": { "label": "󰕾" },
+    "mpris": { "image-size": 72, "image-radius": 12 }
+  }
+}

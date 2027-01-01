@@ -1,0 +1,12 @@
+@define-color window_bg_color #0f1828;
+@define-color view_bg_color #0b1220;
+@define-color headerbar_bg_color #0f1828;
+@define-color sidebar_bg_color #111c30;
+@define-color popover_bg_color #14203a;
+@define-color accent_bg_color #@ACCENT2@;
+@define-color accent_color #@ACCENT@;
+@define-color window_fg_color #cfdcf0;
+@define-color view_fg_color #cfdcf0;
+@define-color sidebar_backdrop_color #0f1828;
+@define-color dialog_bg_color #14203a;
+@define-color secondary_sidebar_bg_color #111c30;

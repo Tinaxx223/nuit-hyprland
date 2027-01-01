@@ -1,0 +1,4 @@
+-- Copie ce fichier en perso.lua pour tes ajouts : il n'est jamais ecrase par les mises a jour.
+-- Exemples :
+-- hl.bind("SUPER + G", hl.dsp.exec_cmd("steam"))
+-- hl.window_rule({ match = { class = "^(discord)$" }, workspace = "3" })

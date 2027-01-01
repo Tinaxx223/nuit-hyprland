@@ -1,0 +1,18 @@
+add_newline = true
+format = "[](#@ACCENT@)[󰣇 ](fg:#0b1220 bg:#@ACCENT@)[](fg:#@ACCENT@ bg:#24385a)$directory[](fg:#24385a)$git_branch$git_status$cmd_duration\n$character"
+[directory]
+style = "fg:#dce8f8 bg:#24385a"
+format = "[ $path ]($style)"
+truncation_length = 3
+[git_branch]
+symbol = " "
+format = " [$symbol$branch]($style)"
+style = "#84d0d8"
+[git_status]
+style = "#e6cf9a"
+[cmd_duration]
+style = "#6b8482"
+format = " [$duration]($style)"
+[character]
+success_symbol = "[❯](bold #@ACCENT@)"
+error_symbol = "[❯](bold #e58c9a)"
