@@ -4,7 +4,7 @@ import copy, json, os, re, shutil, subprocess, sys, threading, urllib.error, url
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango
 import generer as G
 
 FONDS = os.path.expanduser("~/.local/share/fonds")
@@ -177,7 +177,9 @@ class Fenetre(Adw.ApplicationWindow):
             def clic(_, h=h): z = Gdk.RGBA(); z.parse(h); perso.set_rgba(z)
             k.connect("clicked", clic); b.append(k)
         perso.connect("notify::rgba", lambda w, _: self.mettre("accent", "#" + G.hexa([y * 255 for y in (w.get_rgba().red, w.get_rgba().green, w.get_rgba().blue)])))
-        b.append(perso); r.add_suffix(b); g.add(r)
+        b.append(perso); r.add_suffix(b)
+        auto = self.inter(g, "accent_auto", "Couleur selon le fond d'écran", "Change toute seule avec l'image"); g.add(r)
+        auto.bind_property("active", r, "sensitive", GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN)
         self.parmi(g, "fond", "Teinte du fond", [(n, n) for n in G.FONDS])
         g = self.groupe(p, "Transparence")
         self.pourcent(g, "op_terminal", "Terminal"); self.pourcent(g, "op_barre", "Barre"); self.pourcent(g, "op_menus", "Menus et notifications"); self.pourcent(g, "op_fichiers", "Gestionnaire de fichiers", 0.4)

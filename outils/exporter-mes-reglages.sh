@@ -7,7 +7,7 @@ ICI="$(cd "$(dirname "$0")/.." && pwd)"; J="$HOME/.config/nuit/reglages.json"
 python3 - "$J" "$ICI/reglages-defaut.json" <<'PY'
 import json, sys
 c = json.load(open(sys.argv[1], encoding="utf-8"))
-for k in ("clavier", "variante", "ecrans", "logo_image", "app_terminal", "app_navigateur", "app_fichiers"): c.pop(k, None)
+for k in ("clavier", "variante", "ecrans", "logo_image", "accent_auto", "app_terminal", "app_navigateur", "app_fichiers"): c.pop(k, None)
 json.dump(c, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print("Reglages copies dans reglages-defaut.json")
 PY

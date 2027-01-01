@@ -20,3 +20,7 @@ ln -sfn "$N" "$LIEN"
 if command -v awww >/dev/null; then awww img "$N" --transition-type grow --transition-duration 1
 elif command -v swww >/dev/null; then swww img "$N" --transition-type grow --transition-duration 1
 else pkill -x swaybg; setsid -f swaybg -m fill -i "$N" >/dev/null 2>&1; fi
+# couleur principale selon l'image (Reglages > Apparence)
+if [ "${1:-suivant}" != actuel ] && grep -q '"accent_auto": true' "$HOME/.config/nuit/reglages.json" 2>/dev/null; then
+  ( flock 9; python3 "$HOME/.local/share/nuit/generer.py" --fond ) 9> "${XDG_RUNTIME_DIR:-/tmp}/nuit-couleur.lock"
+fi

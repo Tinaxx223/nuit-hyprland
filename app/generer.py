@@ -10,7 +10,7 @@ FICHIER = CFG + "/nuit/reglages.json"
 
 DEFAUT = {
     "version": 2,
-    "accent": "#dcc9a8", "fond": "Forêt",
+    "accent": "#dcc9a8", "accent_auto": True, "fond": "Forêt",
     "arrondi": 12, "espace_int": 5, "espace_ext": 12, "bordure": 2,
     "flou": True, "flou_taille": 7, "flou_passes": 3, "ombre": True,
     "op_terminal": 0.68, "op_barre": 0.72, "op_menus": 0.80, "op_fichiers": 0.88,
@@ -94,6 +94,8 @@ def charger():
             elif isinstance(d, (int, float)): ok = isinstance(v, (int, float))
             else: ok = isinstance(v, type(d))
             if ok: c[k] = v
+    # reglages d'avant cette option : une couleur choisie a la main est gardee
+    if "accent_auto" not in lu and c["accent"].lower() != DEFAUT["accent"]: c["accent_auto"] = False
     if "barre" not in lu:   # anciens reglages : interrupteurs b_...
         for cle, ote in (("b_musique", ("musique",)), ("b_systeme", ("processeur", "memoire", "temperature")), ("b_icones", ("icones",)), ("b_volume", ("volume",))):
             if lu.get(cle) is False:
@@ -130,6 +132,36 @@ def lua(v, n=0):
 
 def rgb(h): h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 def hexa(t): return "%02x%02x%02x" % tuple(max(0, min(255, round(x))) for x in t)
+
+
+def couleur_image(p):
+    """Couleur marquante d'une image, eclaircie pour rester lisible ; None si l'image est illisible."""
+    try:
+        import gi
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import GdkPixbuf
+        i = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 96, 96, True)
+        o, pas, n = i.get_pixels(), i.get_rowstride(), i.get_n_channels()
+        px = [tuple(o[y * pas + x * n:y * pas + x * n + 3]) for y in range(i.get_height()) for x in range(i.get_width())]
+    except Exception: return None
+    cases = [[0.0, 0.0, 0.0, 0.0] for _ in range(24)]   # par teinte : poids, rouge, vert, bleu
+    for t in px:
+        vif = (max(t) - min(t)) / 255; clair = max(t) / 255
+        if vif < 0.06 or clair < 0.15: continue
+        q = cases[int(colorsys.rgb_to_hls(*[v / 255 for v in t])[0] * 24) % 24]; w = vif * clair ** 2
+        q[0] += w
+        for k in range(3): q[k + 1] += w * t[k]
+    force = [cases[k][0] + 0.6 * (cases[k - 1][0] + cases[(k + 1) % 24][0]) for k in range(24)]
+    k = max(range(24), key=force.__getitem__)
+    if force[k] < 0.002 * max(1, len(px)): return "#c3ccd8"   # image grise
+    grp = [cases[k - 1], cases[k], cases[(k + 1) % 24]]; s = sum(g[0] for g in grp)
+    h, _, sat = colorsys.rgb_to_hls(*[sum(g[j] for g in grp) / s / 255 for j in (1, 2, 3)])
+    return "#" + hexa([v * 255 for v in colorsys.hls_to_rgb(h, 0.75, max(0.42, min(0.80, sat * 1.35)))])
+
+
+def accent(c):
+    """Couleur principale : celle choisie, ou celle du fond d'ecran."""
+    return (c["accent_auto"] and couleur_image(CFG + "/hypr/fond-actuel")) or c["accent"]
 
 
 def teinter(t, nom):
@@ -330,7 +362,9 @@ def hypr(c, a, a2):
     }
 
 
-def appel(*a): return subprocess.run(a, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode if a else 1
+def appel(*a):
+    try: return subprocess.run(a, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode if a else 1
+    except OSError: return 1   # programme absent
 def fond(*a):
     try: subprocess.Popen(a, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     except OSError: pass
@@ -342,7 +376,7 @@ def nocturne(c):
 
 
 def appliquer(c, direct=True, avant=None):
-    a = c["accent"].lstrip("#").lower()
+    a = accent(c).lstrip("#").lower()
     if not re.fullmatch(r"[0-9a-f]{6}", a): a = "9cc4f0"
     a2 = hexa([x * 0.62 for x in rgb(a)])
     ecoute = []
@@ -387,5 +421,6 @@ def appliquer(c, direct=True, avant=None):
 if __name__ == "__main__":
     c = charger()
     if "--demarrage" in sys.argv: nocturne(c)
+    elif "--fond" in sys.argv: appliquer(c, True, c)   # le fond d'ecran vient de changer
     else:
         sauver(c); appliquer(c, "--sans-recharger" not in sys.argv); print("Configuration ecrite.")

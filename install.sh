@@ -251,7 +251,7 @@ import json, os, sys
 p, premier, kb, kv = sys.argv[1], sys.argv[2] == "1", sys.argv[3], sys.argv[4]
 try: c = json.load(open(p, encoding="utf-8"))
 except (OSError, ValueError): c = {}
-if premier: c["clavier"], c["variante"] = kb or "us", kv
+if premier: c["clavier"], c["variante"], c["accent_auto"] = kb or "us", kv, True
 elif c.get("version", 1) < 2:   # premiere mise a jour vers la montagne : couleurs assorties
     c["accent"], c["fond"] = "#dcc9a8", "Forêt"; premier = True
 c["version"] = 2
@@ -259,8 +259,9 @@ json.dump(c, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 print(int(premier))
 PY
 )"
-  python3 "$NUIT/generer.py" --sans-recharger
+  mkdir -p "$CFG/hypr"   # le fond d'abord : la couleur principale en depend
   if [ "$premier" = 1 ] || [ ! -e "$CFG/hypr/fond-actuel" ]; then ln -sfn "$FONDS/1-montagne.jpg" "$CFG/hypr/fond-actuel"; fi
+  python3 "$NUIT/generer.py" --sans-recharger
   mkdir -p "$HOME/.local/share/applications"
   printf '[Desktop Entry]\nType=Application\nName=Réglages\nComment=Configurer le bureau Nuit\nExec=python3 %s/reglages.py\nIcon=preferences-system\nCategories=Settings;\nKeywords=parametres;reglages;theme;ecran;clavier;\n' "$NUIT" > "$HOME/.local/share/applications/ch.nuit.ReglagesNuit.desktop"
   touch "$HOME/.bashrc"; sed -i '/^# >>> theme nuit$/,/^# <<< theme nuit$/d' "$HOME/.bashrc"; grep -v "^# shellcheck" "$SRC/outils/bashrc-nuit.sh" >> "$HOME/.bashrc"

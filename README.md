@@ -70,6 +70,7 @@ Ils se changent tous dans l'application Réglages.
 ![Les réglages](apercus/reglages.jpg)
 
 - **Réglages** (`Super + I`) : couleurs, barre, fenêtres, écrans, clavier, raccourcis.
+- **Couleur automatique** : Réglages > Apparence > « Couleur selon le fond d'écran » (activée par défaut).
 - **Fonds d'écran** : ajoute tes images dans `~/.local/share/fonds`.
 - **À la main** : écris dans `~/.config/hypr/perso.lua`, jamais écrasé par l'application. Un exemple est fourni dans `modeles/hypr/perso.exemple.lua`.
 
