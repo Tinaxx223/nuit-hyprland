@@ -265,6 +265,8 @@ PY
   printf '[Desktop Entry]\nType=Application\nName=Réglages\nComment=Configurer le bureau Nuit\nExec=python3 %s/reglages.py\nIcon=preferences-system\nCategories=Settings;\nKeywords=parametres;reglages;theme;ecran;clavier;\n' "$NUIT" > "$HOME/.local/share/applications/ch.nuit.ReglagesNuit.desktop"
   touch "$HOME/.bashrc"; sed -i '/^# >>> theme nuit$/,/^# <<< theme nuit$/d' "$HOME/.bashrc"; grep -v "^# shellcheck" "$SRC/outils/bashrc-nuit.sh" >> "$HOME/.bashrc"
   rm -f "$HOME/.cache/kitty/main.json"
+  # en dernier : une mise a jour interrompue reste ainsi proposee
+  cp "$SRC/VERSION" "$NUIT/VERSION"; printf '%s %s\n' "$DEPOT" "$BRANCHE" > "$NUIT/depot"
   info "Anciennes configurations : $sauve"
 }
 recharger() {

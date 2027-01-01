@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reglages : application de configuration du theme Nuit (Hyprland)."""
-import copy, json, os, re, shutil, subprocess, sys
+import copy, json, os, re, shutil, subprocess, sys, threading, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gi
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
@@ -29,6 +29,27 @@ button.logo.choisi { background: alpha(@accent_bg_color, 0.55); }
 .vignette { padding: 4px; border-radius: 14px; }
 .vignette picture { border-radius: 10px; }
 """
+
+# telecharge l'installateur du depot, met a jour le theme seulement, puis rouvre les Reglages
+MAJ = r"""
+u="https://raw.githubusercontent.com/$1/$2/install.sh"; export NUIT_DEPOT="$1" NUIT_BRANCHE="$2"
+f="$(mktemp)"
+if { curl -fsSL "$u" -o "$f" || wget -qO "$f" "$u"; } && bash "$f" --theme; then
+  echo; read -rp "Nuit est à jour. Entrée pour fermer. " _
+  setsid -f "$3" "$4" >/dev/null 2>&1
+else
+  echo; read -rp "La mise à jour n'a pas abouti (voir le message au-dessus). Entrée pour fermer. " _
+fi
+"""
+
+
+def numero(v):
+    return tuple(int(x) for x in v.split(".")) if re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,6}){0,3}", v) else ()
+
+
+def lire(nom, defaut=""):
+    try: return open(os.path.join(G.ICI, nom), encoding="utf-8").read().strip() or defaut
+    except OSError: return defaut
 
 
 def sortie(*a):
@@ -382,12 +403,52 @@ class Fenetre(Adw.ApplicationWindow):
         g = self.groupe(p, "Lumière nocturne"); self.inter(g, "nocturne", "Réduire la lumière bleue"); self.nombre(g, "nocturne_temp", "Température (K)", 2000, 6500, 100, sous="Plus bas : plus orangé")
 
     def p_systeme(self, p):
+        self.version = (lire("VERSION").splitlines() or [""])[0].strip()
+        g = self.groupe(p, "Nuit", "Rien n'est vérifié ni installé sans ton accord.")
+        self.maj = Adw.ActionRow(title="Mise à jour de Nuit", subtitle="Version installée : %s" % (self.version or "inconnue"))
+        self.maj_attente = Gtk.Spinner(valign=Gtk.Align.CENTER); self.maj.add_suffix(self.maj_attente)
+        self.maj_bouton = Gtk.Button(label="Vérifier", valign=Gtk.Align.CENTER); self.maj_bouton.connect("clicked", lambda *_: self.verifier_maj())
+        self.maj.add_suffix(self.maj_bouton); g.add(self.maj)
         g = self.groupe(p, "Entretien")
-        self.bouton(g, "Mettre Arch à jour", "Ouvre un terminal et lance pacman", lambda: self.lancer("kitty", "--hold", "sudo", "pacman", "-Syu"))
+        for prog, cmd in (("pacman", ["pacman", "-Syu"]), ("apt", ["sh", "-c", "apt update && apt full-upgrade"]), ("dnf", ["dnf", "upgrade"]), ("zypper", ["zypper", "dup"])):
+            if shutil.which(prog):
+                self.bouton(g, "Mettre le système à jour", "Ouvre un terminal et lance %s" % prog, lambda c=cmd: self.lancer("kitty", "--hold", "sudo", *c)); break
         self.bouton(g, "Activité du système", "Processeur, mémoire et programmes", lambda: self.lancer("kitty", "btop"))
         self.bouton(g, "Recharger le bureau", "Si quelque chose s'affiche mal", self.recharger)
         g = self.groupe(p, "Session"); self.bouton(g, "Éteindre, redémarrer...", "Ouvre le menu de session", lambda: self.lancer(SCRIPTS + "session.sh"))
         g = self.groupe(p, "Remise à zéro"); self.bouton(g, "Rétablir les réglages d'origine", "Le clavier et les écrans sont conservés", self.reinit, True)
+
+    # mise a jour de Nuit : seulement quand on clique sur « Vérifier »
+    def verifier_maj(self):
+        self.maj_bouton.set_sensitive(False); self.maj_attente.start(); self.maj.set_subtitle("Vérification...")
+        depot = lire("depot", "Tinaxx223/nuit-hyprland main").split()
+        if len(depot) != 2 or not re.fullmatch(r"[\w.-]+/[\w.-]+", depot[0]) or not re.fullmatch(r"[\w./-]+", depot[1]): depot = ["Tinaxx223/nuit-hyprland", "main"]
+        def chercher():
+            texte, erreur = "", ""
+            try:
+                with urllib.request.urlopen("https://raw.githubusercontent.com/%s/%s/VERSION" % tuple(depot), timeout=10) as r: texte = r.read(4000).decode("utf-8", "replace")
+            except urllib.error.HTTPError as e: erreur = "Le dépôt GitHub est introuvable." if e.code == 404 else "GitHub a répondu par une erreur (%d)." % e.code
+            except (OSError, ValueError): erreur = "Impossible de joindre GitHub. Vérifie ta connexion."
+            GLib.idle_add(lambda: self.resultat_maj(depot, texte, erreur) and False)
+        threading.Thread(target=chercher, daemon=True).start()
+
+    def resultat_maj(self, depot, texte, erreur):
+        self.maj_attente.stop(); self.maj_bouton.set_sensitive(True)
+        lignes = [l.strip() for l in texte.splitlines() if l.strip()]; neuve = lignes[0] if lignes else ""
+        if not erreur and not numero(neuve): erreur = "Le numéro de version en ligne est illisible."
+        if erreur: self.maj.set_subtitle(erreur); return
+        if numero(neuve) <= numero(self.version): self.maj.set_subtitle("Nuit est à jour (version %s)" % self.version); return
+        self.maj.set_subtitle("Version %s disponible" % neuve)
+        d = Adw.MessageDialog(transient_for=self, heading="Nuit %s est disponible" % neuve,
+            body="\n".join(lignes[1:12] + ([""] if lignes[1:] else []) + ["Tes réglages sont conservés et tes fichiers actuels sont sauvegardés. Un terminal s'ouvre pour l'installation."]))
+        d.add_response("non", "Plus tard"); d.add_response("oui", "Mettre à jour")
+        d.set_response_appearance("oui", Adw.ResponseAppearance.SUGGESTED); d.set_default_response("oui"); d.set_close_response("non")
+        d.connect("response", lambda _, r: self.installer_maj(depot) if r == "oui" else None); d.present()
+
+    def installer_maj(self, depot):
+        if not shutil.which("kitty"): self.dire("« kitty » n'est pas installé"); return
+        self.lancer("kitty", "--title", "Mise à jour de Nuit", "bash", "-c", MAJ, "nuit", *depot, sys.executable or "python3", os.path.join(G.ICI, "reglages.py"))
+        self.close()   # l'ancienne version de l'application ne doit plus ecrire pendant la mise a jour
 
     def recharger(self):
         self.enregistrer(); subprocess.run(["pkill", "-x", "waybar"]); GLib.timeout_add(400, lambda: self.lancer("waybar") and False)

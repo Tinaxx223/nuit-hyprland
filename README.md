@@ -73,10 +73,15 @@ Ils se changent tous dans l'application Réglages.
 - **Fonds d'écran** : ajoute tes images dans `~/.local/share/fonds`.
 - **À la main** : écris dans `~/.config/hypr/perso.lua`, jamais écrasé par l'application. Un exemple est fourni dans `modeles/hypr/perso.exemple.lua`.
 
+## Mettre à jour
+
+**Réglages > Système > Mise à jour de Nuit > Vérifier.** Si une version plus récente existe, elle est proposée et tu choisis. Rien n'est vérifié automatiquement, et tes réglages sont conservés.
+
 ## Contenu
 
 ```
 install.sh     installateur
+VERSION        numéro de version et nouveautés
 app/           réglages, panneaux, générateur de configuration
 modeles/       configurations : Hyprland (Lua), kitty, waybar, wofi...
 fonds/         fonds d'écran

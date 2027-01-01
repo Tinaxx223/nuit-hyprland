@@ -14,13 +14,38 @@ if [ "$QUI" != Tinaxx223 ]; then
 fi
 bash outils/exporter-mes-reglages.sh || true
 gh auth setup-git
+EXISTE=0; if gh repo view "$QUI/$NOM" >/dev/null 2>&1; then EXISTE=1; fi
 [ -d .git ] || git init -q -b main
+URL="${NUIT_GIT_URL:-https://github.com/$QUI/$NOM.git}"
+if [ "$EXISTE" = 1 ]; then
+  git remote get-url origin >/dev/null 2>&1 || git remote add origin "$URL"
+  git fetch -q origin main || stop "Impossible de lire le depot en ligne."
+  # dossier jamais relie au depot (fichiers envoyes par le site web) : on repart de l'historique en ligne
+  if ! git rev-parse -q --verify HEAD >/dev/null; then
+    git reset -q origin/main
+    git ls-files -z --deleted | xargs -0 -r git checkout -q --   # garde ce qui n'existe qu'en ligne
+  elif ! git merge-base --is-ancestor origin/main HEAD; then
+    stop "Le depot en ligne a change depuis ce PC. Recupere d'abord : git stash && git pull --rebase origin main && git stash pop"
+  fi
+fi
 git config user.name >/dev/null || git config user.name "$QUI"
 git config user.email >/dev/null || git config user.email "$NUM+$QUI@users.noreply.github.com"
-git add -A; git diff --cached --quiet || git commit -q -m "${1:-Mise a jour du theme Nuit}"
+git add -A
+# nouvelle version si le theme a change depuis la derniere : c'est ce que « Verifier » compare dans les Reglages
+if git cat-file -e HEAD:VERSION 2>/dev/null && git diff --cached --quiet -- VERSION \
+   && ! git diff --cached --quiet -- app modeles fonds install.sh outils/bashrc-nuit.sh; then
+  v="$(head -1 VERSION)"; v="${v%.*}.$(( ${v##*.} + 1 ))"
+  read -rp "Nouvelle version $v. Qu'est-ce qui change, en une phrase ? " quoi
+  printf '%s\n%s\n' "$v" "${quoi:-Petites ameliorations.}" > VERSION; git add VERSION
+fi
+git diff --cached --quiet || git commit -q -m "${1:-Mise a jour du theme Nuit}"
 read -rp "Publier ce dossier en PUBLIC sur github.com/$QUI/$NOM ? [o/N] " r; [[ "$r" =~ ^[oOyY] ]] || stop "Rien n'a ete publie."
-if gh repo view "$QUI/$NOM" >/dev/null 2>&1; then
-  git remote get-url origin >/dev/null 2>&1 || git remote add origin "https://github.com/$QUI/$NOM.git"
-  git push -u origin main
+if [ "$EXISTE" = 1 ]; then git push -q -u origin main
 else gh repo create "$NOM" --public --source . --remote origin --push --description "Un bureau Hyprland complet : theme, application de reglages et installateur"; fi
+# ce PC a deja ces fichiers ? alors il est a jour
+N="$HOME/.local/share/nuit"
+if diff -rq modeles "$N/modeles" >/dev/null 2>&1 && diff -q app/reglages.py "$N/reglages.py" >/dev/null 2>&1 \
+   && diff -q app/generer.py "$N/generer.py" >/dev/null 2>&1 && diff -q app/panneau.py "$N/panneau.py" >/dev/null 2>&1; then
+  cp VERSION "$N/VERSION"; echo "$QUI/$NOM main" > "$N/depot"
+fi
 echo "En ligne : https://github.com/$QUI/$NOM"
