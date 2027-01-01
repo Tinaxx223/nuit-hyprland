@@ -8,6 +8,23 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 MODELES = ICI + "/modeles"
 FICHIER = CFG + "/nuit/reglages.json"
 
+
+def systeme():
+    """Famille du systeme, pour afficher le bon logo."""
+    try:
+        with open(os.environ.get("NUIT_OS_RELEASE", "/etc/os-release"), encoding="utf-8") as f: t = f.read()
+    except OSError: return "arch"
+    ids = " ".join(re.findall(r"^(?:ID|ID_LIKE)=(.*)$", t, re.M)).replace('"', " ").split()
+    for i in ids:
+        for nom in ("arch", "ubuntu", "debian", "fedora", "suse"):
+            if nom in i: return nom
+    return "arch"
+
+
+SYSTEME = systeme()
+GLYPHE = {"ubuntu": "\uf31b", "debian": "\uf306", "fedora": "\uf30a", "suse": "\uf314"}.get(SYSTEME, "󰣇")
+LOGO = {"suse": "opensuse-tumbleweed"}.get(SYSTEME, SYSTEME)
+
 DEFAUT = {
     "version": 2,
     "accent": "#dcc9a8", "accent_auto": True, "fond": "Forêt",
@@ -20,7 +37,7 @@ DEFAUT = {
     "heure": "{:%H:%M   %d.%m}", "barre_forme": "Îlots", "barre_fond": "Normal",
     "barre": {"gauche": ["logo", "heure", "musique"], "centre": ["bureaux"],
               "droite": ["icones", "processeur", "memoire", "temperature", "reseau", "bluetooth", "volume", "batterie", "reglages", "session"]},
-    "logo": "󰣇", "logo_image": "", "logo_taille": 17,
+    "logo": GLYPHE, "logo_image": "", "logo_taille": 17,
     "term_police": 8.0, "term_marge": 10, "term_trainee": True, "term_accueil": True, "term_logo": "Grand",
     "clavier": "ch", "variante": "fr", "verrnum": True, "repet_delai": 400, "repet_vitesse": 30,
     "sensibilite": 0.0, "accel_plate": False, "defil_naturel": False,
@@ -388,8 +405,8 @@ def appliquer(c, direct=True, avant=None):
     V = {"ACCENT": a, "ACCENT2": a2, "ARGB": "%d, %d, %d" % rgb(a), "OPBARRE": "%.2f" % c["op_barre"], "OPMENU": "%.2f" % c["op_menus"],
          "OPTERM": "%.2f" % c["op_terminal"], "POLICEBARRE": str(int(c["barre_police"])), "TPOLICE": str(c["term_police"]), "TMARGE": str(int(c["term_marge"])),
          "TRAINEE": "1" if c["term_trainee"] else "0", "LISTENERS": "\n".join(ecoute),
-         "LOGO": {"Petit": "arch_small", "Grand": "arch"}.get(c["term_logo"], "none"), "ACCUEIL": "oui" if c["term_accueil"] else "non",
-         "LMIN": "70" if petit else "88"}
+         "LOGO": {"Petit": LOGO + "_small", "Grand": LOGO}.get(c["term_logo"], "none"), "GLYPHE": GLYPHE, "ACCUEIL": "oui" if c["term_accueil"] else "non",
+         "LMIN": "70" if petit else {"ubuntu": "95", "suse": "95"}.get(SYSTEME, "88")}
     remplir = lambda t: re.sub(r"@([A-Z0-9]+)@", lambda m: V.get(m.group(1), m.group(0)), teinter(t, c["fond"]))
     change = set()
     for d, _, fs in os.walk(MODELES):

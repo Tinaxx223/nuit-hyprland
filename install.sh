@@ -246,7 +246,7 @@ poser_theme() {
   if [ -f "$FONDS/2-brume.jpg" ]; then mv "$FONDS/2-brume.jpg" "$sauve/"; fi
   local J="$CFG/nuit/reglages.json" KB KV
   if [ ! -f "$J" ]; then
-    premier=1; [ -f "$SRC/reglages-defaut.json" ] && cp "$SRC/reglages-defaut.json" "$J"
+    premier=1   # les reglages d'origine du theme, identiques pour tout le monde
     read -r KB KV <<< "$(clavier)"
   fi
   premier="$(python3 - "$J" "$premier" "${KB:-}" "${KV:-}" <<'PY'

@@ -12,7 +12,6 @@ if [ "$QUI" != Tinaxx223 ]; then
   read -rp "Ce n'est pas Tinaxx223. Adapter les liens a $QUI ? [o/N] " r; [[ "$r" =~ ^[oOyY] ]] || stop "Annule."
   sed -i "s#Tinaxx223#$QUI#g" README.md install.sh
 fi
-bash outils/exporter-mes-reglages.sh || true
 gh auth setup-git
 EXISTE=0; if gh repo view "$QUI/$NOM" >/dev/null 2>&1; then EXISTE=1; fi
 [ -d .git ] || git init -q -b main
@@ -30,6 +29,8 @@ if [ "$EXISTE" = 1 ]; then
 fi
 git config user.name >/dev/null || git config user.name "$QUI"
 git config user.email >/dev/null || git config user.email "$NUM+$QUI@users.noreply.github.com"
+# tes reglages restent sur ton PC : le depot est le meme pour tout le monde
+rm -f reglages-defaut.json outils/exporter-mes-reglages.sh
 rm -f fonds/1-lac.jpg fonds/2-brume.jpg   # anciens fonds, remplaces
 git add -A
 # nouvelle version si le theme a change depuis la derniere : c'est ce que « Verifier » compare dans les Reglages

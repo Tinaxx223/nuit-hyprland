@@ -86,7 +86,7 @@ VERSION        numéro de version et nouveautés
 app/           réglages, panneaux, générateur de configuration
 modeles/       configurations : Hyprland (Lua), kitty, waybar, wofi...
 fonds/         fonds d'écran
-outils/        publier le dépôt, exporter ses réglages
+outils/        publier le dépôt
 ```
 
 ## Revenir en arrière

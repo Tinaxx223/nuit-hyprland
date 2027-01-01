@@ -5,7 +5,7 @@
     "break",
     "title",
     { "type": "custom", "format": "────────────────────────────────" },
-    { "type": "os",       "key": "󰣇 système " },
+    { "type": "os",       "key": "@GLYPHE@ système " },
     { "type": "kernel",   "key": "├ noyau   " },
     { "type": "packages", "key": "├ paquets " },
     { "type": "shell",    "key": "└ shell   " },
