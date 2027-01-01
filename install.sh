@@ -241,6 +241,9 @@ poser_theme() {
   if [ -f "$NUIT/app.py" ]; then mv "$NUIT/app.py" "$sauve/"; fi
   cp -r "$SRC/modeles" "$NUIT/modeles"; cp "$SRC"/app/*.py "$NUIT/"
   cp "$SRC"/fonds/* "$FONDS/"; if [ -f "$FONDS/1-lac.jpg" ]; then mv "$FONDS/1-lac.jpg" "$sauve/"; fi
+  # 2-brume a ete remplace par 2-sommet
+  if [ "$(basename "$(readlink "$CFG/hypr/fond-actuel" 2>/dev/null)")" = 2-brume.jpg ]; then ln -sfn "$FONDS/2-sommet.jpg" "$CFG/hypr/fond-actuel"; fi
+  if [ -f "$FONDS/2-brume.jpg" ]; then mv "$FONDS/2-brume.jpg" "$sauve/"; fi
   local J="$CFG/nuit/reglages.json" KB KV
   if [ ! -f "$J" ]; then
     premier=1; [ -f "$SRC/reglages-defaut.json" ] && cp "$SRC/reglages-defaut.json" "$J"

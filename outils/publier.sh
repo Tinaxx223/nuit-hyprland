@@ -20,8 +20,8 @@ URL="${NUIT_GIT_URL:-https://github.com/$QUI/$NOM.git}"
 if [ "$EXISTE" = 1 ]; then
   git remote get-url origin >/dev/null 2>&1 || git remote add origin "$URL"
   git fetch -q origin main || stop "Impossible de lire le depot en ligne."
-  # dossier jamais relie au depot (fichiers envoyes par le site web) : on repart de l'historique en ligne
-  if ! git rev-parse -q --verify HEAD >/dev/null; then
+  # fichiers envoyes par le site web : on repart de l'historique en ligne, avec les fichiers de ce dossier
+  if ! git rev-parse -q --verify HEAD >/dev/null || { ! git merge-base --is-ancestor origin/main HEAD && git merge-base --is-ancestor HEAD origin/main; }; then
     git reset -q origin/main
     git ls-files -z --deleted | xargs -0 -r git checkout -q --   # garde ce qui n'existe qu'en ligne
   elif ! git merge-base --is-ancestor origin/main HEAD; then
@@ -30,6 +30,7 @@ if [ "$EXISTE" = 1 ]; then
 fi
 git config user.name >/dev/null || git config user.name "$QUI"
 git config user.email >/dev/null || git config user.email "$NUM+$QUI@users.noreply.github.com"
+rm -f fonds/1-lac.jpg fonds/2-brume.jpg   # anciens fonds, remplaces
 git add -A
 # nouvelle version si le theme a change depuis la derniere : c'est ce que « Verifier » compare dans les Reglages
 if git cat-file -e HEAD:VERSION 2>/dev/null && git diff --cached --quiet -- VERSION \
@@ -39,6 +40,7 @@ if git cat-file -e HEAD:VERSION 2>/dev/null && git diff --cached --quiet -- VERS
   printf '%s\n%s\n' "$v" "${quoi:-Petites ameliorations.}" > VERSION; git add VERSION
 fi
 git diff --cached --quiet || git commit -q -m "${1:-Mise a jour du theme Nuit}"
+if [ "$EXISTE" = 1 ]; then echo "Fichiers modifies (A ajoute, M modifie, D supprime) :"; git --no-pager diff --name-status --no-renames origin/main HEAD; fi
 read -rp "Publier ce dossier en PUBLIC sur github.com/$QUI/$NOM ? [o/N] " r; [[ "$r" =~ ^[oOyY] ]] || stop "Rien n'a ete publie."
 if [ "$EXISTE" = 1 ]; then git push -q -u origin main
 else gh repo create "$NOM" --public --source . --remote origin --push --description "Un bureau Hyprland complet : theme, application de reglages et installateur"; fi
